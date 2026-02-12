@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>สถิติ | Rabbit Expense</title>
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+body{
+    font-family:'Prompt',sans-serif;
+    background:#f8faf9;
+    margin:0;
+}
+
+/* Header */
+.header{
+    padding:25px 20px;
+    text-align:center;
+}
+
+.header h4{
+    font-weight:600;
+}
+
+/* Card style */
+.card-minimal{
+    background:white;
+    border:none;
+    border-radius:25px;
+    box-shadow:0 8px 25px rgba(0,0,0,0.05);
+}
+
+/* Button */
+.btn-green{
+    background:#4CAF50;
+    border:none;
+    color:white;
+    border-radius:20px;
+    padding:6px 18px;
+}
+
+.btn-green:hover{
+    background:#43A047;
+}
+
+/* Summary */
+.summary-box{
+    font-size:28px;
+    font-weight:600;
+    color:#4CAF50;
+}
+
+.pill-btn {
+    display: inline-block;
+    padding: 10px 26px;
+    background: #4CAF50;
+    color: white;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 500;
+    text-decoration: none;
+    transition: 0.25s ease;
+    box-shadow: 0 4px 12px rgba(76,175,80,0.25);
+}
+
+.pill-btn:hover {
+    background: #43A047;
+    transform: translateY(-1px);
+    box-shadow: 0 6px 18px rgba(76,175,80,0.35);
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container py-4">
+
+    <a href="/" class="pill-btn" style="position:absolute; top:20px; left:20px;">
+            หน้าแรก
+    </a>
+    <div class="header position-relative text-center">
+    
+    <h4 class="m-0">สถิติรายเดือน</h4>
+
+</div>
+
+    <div class="card-minimal p-4 mb-4 text-center">
+        <form method="GET">
+            <input type="month" name="month" class="form-control w-50 mx-auto mb-3"
+                   value="{{ selected_month }}">
+            <button class="btn btn-green">ดูสถิติ</button>
+        </form>
+    </div>
+
+    <div class="card-minimal p-4 mb-4 text-center">
+        <div class="text-muted">ยอดรวมเดือนนี้</div>
+        <div class="summary-box">
+            {{ total_month }} ฿
+        </div>
+    </div>
+
+    <div class="card-minimal p-4 mb-4">
+        <h6 class="mb-3 text-center">สัดส่วนค่าใช้จ่ายตามหมวดหมู่</h6>
+        <div style="height:300px;">
+            <canvas id="pieChart"></canvas>
+        </div>
+    </div>
+
+    <div class="text-center mb-3">
+
+    <a href="?month={{ selected_month }}&range=3"
+       class="btn btn-sm {% if range_months==3 %}btn-green{% else %}btn-outline-success{% endif %}">
+        3 เดือน
+    </a>
+
+    <a href="?month={{ selected_month }}&range=6"
+       class="btn btn-sm {% if range_months==6 %}btn-green{% else %}btn-outline-success{% endif %}">
+        6 เดือน
+    </a>
+
+    <a href="?month={{ selected_month }}&range=12"
+       class="btn btn-sm {% if range_months==12 %}btn-green{% else %}btn-outline-success{% endif %}">
+        12 เดือน
+    </a>
+
+</div>
+
+<div class="card-minimal p-4 mb-5">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="m-0">เปรียบเทียบรายเดือน</h6>
+
+        <div>
+            <button class="btn btn-sm btn-green me-1 chart-btn"
+        onclick="changeCompareChart('bar', this)">Bar</button>
+
+<button class="btn btn-sm btn-outline-success me-1 chart-btn"
+        onclick="changeCompareChart('line', this)">Line</button>
+
+<button class="btn btn-sm btn-outline-success chart-btn"
+        onclick="changeCompareChart('radar', this)">Radar</button>
+
+        </div>
+    </div>
+
+    <div style="height:320px;">
+        <canvas id="compareChart"></canvas>
+    </div>
+</div>
+
+
+    <div class="card-minimal p-4 mb-5">
+        <h6 class="mb-3 text-center">แนวโน้มรายวัน</h6>
+        <div style="height:300px;">
+            <canvas id="lineChart"></canvas>
+        </div>
+    </div>
+
+</div>
+
+<script>
+const categories = {{ categories | tojson }};
+const totals = {{ totals | tojson }};
+const dates = {{ dates | tojson }};
+const dailyTotals = {{ daily_totals | tojson }};
+
+new Chart(document.getElementById('pieChart'), {
+    type: 'doughnut',
+    data: {
+        labels: categories,
+        datasets: [{
+            data: totals,
+            backgroundColor: [
+                '#4CAF50',
+                '#66BB6A',
+                '#81C784',
+                '#A5D6A7',
+                '#C8E6C9'
+            ]
+        }]
+    },
+    options:{
+        responsive:true,
+        maintainAspectRatio:false,
+        plugins:{
+            legend:{ position:'bottom' }
+        }
+    }
+});
+
+new Chart(document.getElementById('lineChart'), {
+    type: 'line',
+    data: {
+        labels: dates,
+        datasets: [{
+            label: 'ยอดใช้จ่าย',
+            data: dailyTotals,
+            borderColor: '#4CAF50',
+            backgroundColor: 'rgba(76,175,80,0.1)',
+            tension: 0.4,
+            fill: true
+        }]
+    },
+    options:{
+        responsive:true,
+        maintainAspectRatio:false,
+        plugins:{
+            legend:{ display:false }
+        }
+    }
+});
+</script>
+
+<script>
+const months = {{ months | tojson }};
+const monthlyTotals = {{ monthly_totals | tojson }};
+
+let compareChart;
+
+function renderCompareChart(type){
+    if(compareChart){
+        compareChart.destroy();
+    }
+
+    compareChart = new Chart(document.getElementById('compareChart'),{
+        type:type,
+        data:{
+            labels:months,
+            datasets:[{
+                label:'ยอดใช้จ่ายต่อเดือน',
+                data:monthlyTotals,
+                borderColor:'#4CAF50',
+                backgroundColor: type === 'bar'
+                    ? '#4CAF50'
+                    : 'rgba(76,175,80,0.2)',
+                fill:type !== 'bar',
+                tension:0.4
+            }]
+        },
+        options:{
+            responsive:true,
+            maintainAspectRatio:false,
+            plugins:{
+                legend:{ display:false }
+            }
+        }
+    });
+}
+
+function changeCompareChart(type, element){
+
+    renderCompareChart(type);
+
+    document.querySelectorAll('.chart-btn').forEach(btn=>{
+        btn.classList.remove('btn-green');
+        btn.classList.add('btn-outline-success');
+    });
+
+    element.classList.remove('btn-outline-success');
+    element.classList.add('btn-green');
+}
+renderCompareChart('bar');  
+</script>
+
+
+</body>
+</html>
